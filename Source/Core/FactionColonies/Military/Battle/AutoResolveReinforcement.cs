@@ -8,8 +8,8 @@ namespace FactionColonies;
 /// caravan therefore does not "join" in the spawn-on-the-map sense. Its fighters are converted to
 /// force on the same cost-to-level curve squads use (<see cref="SquadPowerRegistry.LevelFromPawns"/>),
 /// the defender advantage is applied to that force, and it is added to the live defender force.
-/// The caravan's fighters are remembered on the op so they share in the casualties when the
-/// battle resolves (see <see cref="BattleCasualtyApplicator.ApplyCasualtiesToPawns"/>).</para>
+/// The caravan's fighters are remembered on the op so they can be wounded when the battle
+/// resolves (see <see cref="BattleCasualtyApplicator.ApplyCasualtiesToPawns"/>).</para>
 /// </summary>
 public static class AutoResolveReinforcement
 {

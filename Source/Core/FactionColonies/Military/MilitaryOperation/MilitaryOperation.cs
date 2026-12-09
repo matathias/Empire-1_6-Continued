@@ -51,7 +51,7 @@ public class MilitaryOperation : IExposable, ILoadReferenceable
 
     /* Colonists from player caravans that reinforced the defenders of an auto-resolving battle (see
      * AutoResolveReinforcement). Their strength is already in defender.force; they are kept so they share
-     * in the casualties at CompleteBattle. Emptied once the battle resolves. */
+     * in the wounds at CompleteBattle. Emptied once the battle resolves. */
     public List<Pawn> caravanDefenders = [];
 
     /// <summary>Tile of the active <see cref="BattlefieldContext"/> this op is attached to.
@@ -419,8 +419,8 @@ public class MilitaryOperation : IExposable, ILoadReferenceable
                     defender.homeSettlement);
             }
 
-            // Caravan colonists who reinforced the defense carry real casualties too, at the same
-            // rate as the combined defending force they were part of.
+            // Caravan colonists who reinforced the defense can be wounded too, at the same rate as
+            // the combined defending force they were part of.
             if (!caravanDefenders.NullOrEmpty())
             {
                 BattleCasualtyApplicator.ApplyCasualtiesToPawns(
