@@ -1691,11 +1691,17 @@ public partial class BattlefieldContext : IExposable
 
     public void CaravanDefend(Caravan caravan)
     {
+        if (map is null)
+        {
+            Messages.Message("FCCaravanDefendNoBattleMap".Translate(), caravan, MessageTypeDefOf.RejectInput);
+            return;
+        }
+
         var pawns = caravan.pawns.InnerListForReading.ListFullCopy();
 
         // Check for shuttle in caravan (Odyssey DLC passenger shuttle)
         var shuttle = caravan.Shuttle;
-        if (shuttle is not null && map is not null)
+        if (shuttle is not null)
         {
             ShuttleCaravanDefend(caravan, pawns, shuttle);
             return;
