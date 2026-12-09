@@ -49,6 +49,11 @@ public class MilitaryOperation : IExposable, ILoadReferenceable
     /* Wakeup events scheduled by this op (arrival, cooldown, ...). */
     public List<FCEvent> sourceEvents = [];
 
+    /* Colonists from player caravans that reinforced the defenders of an auto-resolving battle (see
+     * AutoResolveReinforcement). Their strength is already in defender.force; they are kept so they share
+     * in the casualties at CompleteBattle. Emptied once the battle resolves. */
+    public List<Pawn> caravanDefenders = [];
+
     /// <summary>Tile of the active <see cref="BattlefieldContext"/> this op is attached to.
     /// <see cref="PlanetTile.Invalid"/> when the op has no battlefield (auto-resolved or pre-engagement).</summary>
     public PlanetTile battlefieldRef = PlanetTile.Invalid;
@@ -124,6 +129,7 @@ public class MilitaryOperation : IExposable, ILoadReferenceable
         if (!battleResultIsResult)
             Scribe_Deep.Look(ref battleResult, "battleResult");
         Scribe_Collections.Look(ref sourceEvents, "sourceEvents", LookMode.Reference);
+        Scribe_Collections.Look(ref caravanDefenders, "caravanDefenders", LookMode.Reference);
         Scribe_Values.Look(ref battlefieldRef, "battlefieldRef", PlanetTile.Invalid);
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
@@ -131,6 +137,8 @@ public class MilitaryOperation : IExposable, ILoadReferenceable
             aggressor ??= new MilitaryOperationParticipant();
             defender ??= new MilitaryOperationParticipant();
             sourceEvents ??= [];
+            caravanDefenders ??= [];
+            caravanDefenders.RemoveAll(p => p is null);
             if (battleResultIsResult) battleResult = result;
         }
     }
@@ -410,7 +418,19 @@ public class MilitaryOperation : IExposable, ILoadReferenceable
                     battleResult.defenderForceRemaining,
                     defender.homeSettlement);
             }
+
+            // Caravan colonists who reinforced the defense carry real casualties too, at the same
+            // rate as the combined defending force they were part of.
+            if (!caravanDefenders.NullOrEmpty())
+            {
+                BattleCasualtyApplicator.ApplyCasualtiesToPawns(
+                    caravanDefenders,
+                    battleResult.defenderInitialForce,
+                    battleResult.defenderForceRemaining,
+                    defender?.homeSettlement ?? targetObject as WorldSettlementFC);
+            }
         }
+        caravanDefenders?.Clear();
 
         // Roll up squad injuries onto the loadout BEFORE listeners run, so OnBattleResolved
         // observers see post-battle injury counts. Pawn deaths are already reflected in

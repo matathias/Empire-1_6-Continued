@@ -66,6 +66,51 @@ public static class BattleCasualtyApplicator
         if (victimCount <= 0) return;
         if (victimCount > candidates.Count) victimCount = candidates.Count;
 
+        ApplyCasualtiesToCandidates(candidates, victimCount, rate, deathChance, squad);
+    }
+
+    /// <summary>
+    /// Same attrition as <see cref="ApplyCasualtiesToSquad"/> for pawns that are not part of a
+    /// squad, such as a player caravan's colonists who reinforced an auto-resolved defense. The
+    /// casualty rate comes from the force snapshot of the side they fought on; squad-scoped stat
+    /// modifiers do not apply.
+    /// </summary>
+    public static void ApplyCasualtiesToPawns(
+        IEnumerable<Pawn> pawns,
+        double initialForce,
+        double remainingForce,
+        WorldSettlementFC statsContext)
+    {
+        if (!FCSettings.applyAutoResolveInjuries) return;
+        if (pawns is null) return;
+        if (initialForce <= 0) return;
+
+        double rate = ComputeCasualtyRate(null, initialForce, remainingForce, statsContext);
+        if (rate <= 0) return;
+
+        double deathChance = ComputeDeathChance(null, rate, statsContext);
+
+        List<Pawn> candidates = [];
+        foreach (Pawn pawn in pawns)
+        {
+            if (pawn is not null && !pawn.Dead && !pawn.Destroyed) candidates.Add(pawn);
+        }
+        if (candidates.Count == 0) return;
+
+        int victimCount = ComputeVictimCount(candidates.Count, rate);
+        if (victimCount <= 0) return;
+        if (victimCount > candidates.Count) victimCount = candidates.Count;
+
+        ApplyCasualtiesToCandidates(candidates, victimCount, rate, deathChance, null);
+    }
+
+    private static void ApplyCasualtiesToCandidates(
+        List<Pawn> candidates,
+        int victimCount,
+        double rate,
+        double deathChance,
+        MercenarySquadFC squad)
+    {
         FactionFC faction = FindFC.FactionComp;
         candidates.Shuffle();
         for (int i = 0; i < victimCount; i++)
