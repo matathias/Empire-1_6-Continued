@@ -645,7 +645,9 @@ public partial class BattlefieldContext : IExposable
      * or fresh battle. Reads forces/factions from the op rather than the FCEvent.
      */
 
-    public void StartDefense(MilitaryOperation op, Action after = null)
+    /// <param name="afterAutoResolve">Runs once the battle has been seeded as an auto-resolve (which has no
+    /// map, so <paramref name="after"/> is not run there). Lets an arriving caravan reinforce the defenders.</param>
+    public void StartDefense(MilitaryOperation op, Action after = null, Action afterAutoResolve = null)
     {
         if (op is null) return;
 
@@ -736,6 +738,7 @@ public partial class BattlefieldContext : IExposable
                 "FCAutoBattleCommencedDesc".Translate(settlement.Name, enemyName),
                 LetterDefOf.ThreatBig,
                 new LookTargets(settlement));
+            afterAutoResolve?.Invoke();
             return;
         }
 
@@ -1693,7 +1696,10 @@ public partial class BattlefieldContext : IExposable
     {
         if (map is null)
         {
-            Messages.Message("FCCaravanDefendNoBattleMap".Translate(), caravan, MessageTypeDefOf.RejectInput);
+            // No battle map: the defense is being auto-resolved, so the caravan reinforces the
+            // defending force instead of spawning onto a map. With no such battle, it stays put.
+            if (!TryReinforceAutoResolve(caravan))
+                Messages.Message("FCCaravanDefendNoBattleMap".Translate(), caravan, MessageTypeDefOf.RejectInput);
             return;
         }
 
@@ -1711,6 +1717,45 @@ public partial class BattlefieldContext : IExposable
         RegisterPawnsAsDefenders(pawns, assignToLord: true);
         if (!caravan.Destroyed) caravan.Destroy();
         SpawnPawnsAtEdge(pawns);
+    }
+
+    /// <summary>The first defensive op at this tile that is an auto-resolve battle still in progress.</summary>
+    private MilitaryOperation FindReinforceableAutoResolveOp()
+    {
+        IReadOnlyList<MilitaryOperation> ops = FindFC.MilitaryManager?.GetOpsAt(tile);
+        if (ops is null) return null;
+        for (int i = 0; i < ops.Count; i++)
+        {
+            MilitaryOperation op = ops[i];
+            if (op is not null && op.IsDefensive && AutoResolveReinforcement.CanReinforceDefender(op)) return op;
+        }
+        return null;
+    }
+
+    /// <summary>Adds the caravan's fighting colonists to the defenders of the auto-resolving battle here.
+    /// The caravan itself stays on the world map. Returns false only when there is no such battle, in
+    /// which case nothing was said to the player; otherwise the outcome has been reported.</summary>
+    private bool TryReinforceAutoResolve(Caravan caravan)
+    {
+        MilitaryOperation op = FindReinforceableAutoResolveOp();
+        if (op is null) return false;
+
+        List<Pawn> fighters = AutoResolveReinforcement.EligibleFighters(caravan.pawns.InnerListForReading);
+        if (fighters.Count == 0)
+        {
+            Messages.Message("FCCaravanNoFighters".Translate(), caravan, MessageTypeDefOf.RejectInput);
+        }
+        else if (!AutoResolveReinforcement.TryReinforceDefender(op, fighters, out double added))
+        {
+            Messages.Message("FCCaravanAlreadyDefending".Translate(), caravan, MessageTypeDefOf.RejectInput);
+        }
+        else
+        {
+            Messages.Message(
+                "FCCaravanJoinedAutoBattle".Translate(caravan.Name, ParentSettlement?.Name ?? "?", added.ToString("0")),
+                caravan, MessageTypeDefOf.PositiveEvent);
+        }
+        return true;
     }
 
     private void ShuttleCaravanDefend(Caravan caravan, List<Pawn> pawns, Building_PassengerShuttle shuttle)

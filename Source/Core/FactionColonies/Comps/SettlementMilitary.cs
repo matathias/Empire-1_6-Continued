@@ -452,7 +452,8 @@ public class WorldObjectComp_SettlementMilitary : WorldSettlementCompBase, ISett
             icon = TexLoad.iconMilitary,
             action = () =>
             {
-                StartDefence(MilitaryOperationsUtil.ReturnMilitaryEventByLocation(WorldSettlement.Tile), () => CaravanDefend(caravan));
+                Action join = () => CaravanDefend(caravan);
+                StartDefence(MilitaryOperationsUtil.ReturnMilitaryEventByLocation(WorldSettlement.Tile), join, join);
             }
         };
         /* If auto-battle is enabled, then disable the button. We leave it visible, though, so that the player knows that this is an option if
@@ -531,7 +532,7 @@ public class WorldObjectComp_SettlementMilitary : WorldSettlementCompBase, ISett
     /// linked to <paramref name="evt"/> and routes the start-defense flow through it.
     /// External callers (manual Defend gizmo, CaravanDefend, debug actions) keep using this
     /// entry point for source compatibility.</summary>
-    public void StartDefence(FCEvent evt, Action after)
+    public void StartDefence(FCEvent evt, Action after, Action afterAutoResolve = null)
     {
         MilitaryOperationManager manager = FindFC.MilitaryManager;
         if (manager is null)
@@ -573,7 +574,7 @@ public class WorldObjectComp_SettlementMilitary : WorldSettlementCompBase, ISett
         op.BeginEngagement();
 
         BattlefieldContext bf = manager.GetOrCreateBattlefield(WorldSettlement.Tile);
-        bf.StartDefense(op, after);
+        bf.StartDefense(op, after, afterAutoResolve);
     }
 
 

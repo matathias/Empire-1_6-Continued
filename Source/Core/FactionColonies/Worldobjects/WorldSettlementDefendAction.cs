@@ -14,7 +14,11 @@ public class WorldSettlementDefendAction : CaravanArrivalAction
         this.settlement = settlement;
     }
 
-    public override void Arrived(Caravan caravan) => settlement.MilitaryComp?.StartDefence(MilitaryOperationsUtil.ReturnMilitaryEventByLocation(settlement.Tile), () => settlement.MilitaryComp?.CaravanDefend(caravan));
+    public override void Arrived(Caravan caravan)
+    {
+        Action join = () => settlement.MilitaryComp?.CaravanDefend(caravan);
+        settlement.MilitaryComp?.StartDefence(MilitaryOperationsUtil.ReturnMilitaryEventByLocation(settlement.Tile), join, join);
+    }
 
     public override void ExposeData()
     {

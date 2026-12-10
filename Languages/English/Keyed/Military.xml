@@ -91,6 +91,9 @@
 	<FCJoinAttackDesc>Send this caravan to reinforce the ongoing assault. Its pawns arrive on the battle map at a map edge under your direct control.</FCJoinAttackDesc>
 	<FCJoinAttackNoBattle>There is no active assault to join at this settlement.</FCJoinAttackNoBattle>
 	<FCCaravanDefendNoBattleMap>The battle has already started, so the caravan could not join in. It remains on the world map.</FCCaravanDefendNoBattleMap>
+	<FCCaravanJoinedAutoBattle>{0} joins the defense of {1}, adding {2} force to the defenders. Its colonists may be wounded when the battle resolves.</FCCaravanJoinedAutoBattle>
+	<FCCaravanNoFighters>None of the caravan's colonists are able to fight, so it cannot join the defense.</FCCaravanNoFighters>
+	<FCCaravanAlreadyDefending>This caravan's colonists are already fighting in the defense.</FCCaravanAlreadyDefending>
 	<FCAutoBattleCommenced>Battle commenced at {0}</FCAutoBattleCommenced>
 	<FCAutoBattleCommencedDesc>The defenders of {0} have engaged forces from {1}. The settlement remains militarily committed until the battle resolves.</FCAutoBattleCommencedDesc>
 
